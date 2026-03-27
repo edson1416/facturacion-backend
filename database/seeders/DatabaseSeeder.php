@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,11 +17,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        try {
+            DB::beginTransaction();
+            $this->call([
+                //USUARIOS Y ROLES
+                RoleSeeder::class,
+                UserSeeder::class,
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+                //DATOS DE CARGA
+                UnidadProductoServicioSeeder::class,
+                ProductosSeeder::class
+            ]);
+            DB::commit();
+        }catch (\Throwable $th) {
+            DB::rollBack();
+            Log::error("Error al ejecutar migraciones en DatabaseSeeder: {$th->getMessage()}");
+            throw $th;
+        }
+
     }
 }
